@@ -74,7 +74,7 @@
     thead tr.weekday-row th.sticky-left, thead tr.number-row th.sticky-left { box-shadow: 3px 0 7px #18395b18; }
     tbody th.sticky-left { position: sticky; left: 0; z-index: 2; width: var(--name-width); min-width: var(--name-width); text-align: left; padding-left: 12px; color: #173b60; background: #fff; font-weight: 750; box-shadow: 3px 0 7px #18395b12; }
     tbody td { background: #fff; font-weight: 650; }
-    tbody tr:nth-child(even) td, tbody tr:nth-child(even) th.sticky-left { background-color: #f8fafc; }
+    tbody tr:nth-child(even) td, tbody tr:nth-child(even) th.sticky-left { background-color: #f8fafc; }    tbody tr.group-divider td, tbody tr.group-divider th.sticky-left { border-top: 3px solid #145da0; }
     tbody tr:hover td, tbody tr:hover th.sticky-left { background-color: #edf5fd; }
     .sunday { color: #c64048 !important; }
     thead .sunday { background-color: #fff0f0 !important; }
@@ -231,11 +231,11 @@
       const monthCells = monthGroups(months).map(group => `<th class="month-group" colspan="${group.count}">${safeText(group.name)}</th>`).join('');
       const weekdayCells = weekdays.map((day, i) => `<th class="${normalize(day) === 'DOM' ? 'sunday' : ''}">${safeText(day || ' ')}</th>`).join('');
       const numberCells = numbers.map((day, i) => `<th class="${normalize(weekdays[i]) === 'DOM' ? 'sunday' : ''}">${safeText(day || ' ')}</th>`).join('');
-      const body = people.map(person => `<tr><th scope="row" class="sticky-left">${safeText(person.name)}</th>${person.shifts.map((value, i) => {
+      const body = people.map(person => `<tr class="${normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : ''}"><th scope="row" class="sticky-left">${safeText(person.name)}</th>${person.shifts.map((value, i) => {
         const text = value ? `<span class="shift ${shiftClass(value)}">${safeText(value === '-' ? '–' : value)}</span>` : '<span class="empty">·</span>';
         return `<td class="day-cell ${normalize(weekdays[i]) === 'DOM' ? 'sunday' : ''}">${text}</td>`;
       }).join('')}</tr>`).join('');
-      $('tableShell').innerHTML = `<table aria-label="Turni per giorno">${cols}<thead><tr class="month-row"><th class="sticky-left">MESE</th>${monthCells}</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>${weekdayCells}</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>${numberCells}</tr></thead><tbody>${body}</tbody></table>`;
+      $('tableShell').innerHTML = `<table aria-label="Turni per giorno">${cols}<thead><tr class="month-row"><th class="sticky-left">MESE</th>${monthCells}</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>${weekdayCells}</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>${numberCells}</tr></thead><tbody>${body}</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; }</style>`;
       $('viewSubheading').textContent = `${months.length} giorni · ${people.length} persone`;
     }
     function renderToday() {
