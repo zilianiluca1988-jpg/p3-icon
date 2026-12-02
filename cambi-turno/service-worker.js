@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cambi-turno-shell-v1';
-const SHELL_FILES = ['./', './index.html', './manifest.json', './cambi-turno-icon.png'];
+const CACHE_NAME = 'cambi-turno-shell-v3';
+const SHELL_FILES = ['./', './index.html', './manifest.json', './cambi-turno-icon-192.png', './cambi-turno-icon.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_FILES)));
