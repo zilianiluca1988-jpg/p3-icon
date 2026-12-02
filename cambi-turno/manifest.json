@@ -1,0 +1,17 @@
+{
+  "name": "Cambi Turno",
+  "short_name": "Cambi Turno",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef4fa",
+  "theme_color": "#073b78",
+  "icons": [
+    {
+      "src": "cambi-turno-icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

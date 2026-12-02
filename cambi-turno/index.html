@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073b78">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cambi Turno">
+  <title>Cambi Turno</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="cambi-turno-icon.png">
+  <link rel="apple-touch-icon" href="cambi-turno-icon.png">
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; background: #eef4fa; color: #10243b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 440px); padding: 32px 26px; border-radius: 24px; background: white; text-align: center; box-shadow: 0 12px 36px #0b31551c; }
+    img { width: 116px; height: 116px; object-fit: cover; border-radius: 24px; }
+    h1 { margin: 18px 0 8px; color: #073b78; font-size: 30px; }
+    p { margin: 0 0 26px; color: #526579; font-size: 17px; line-height: 1.45; }
+    a { display: block; padding: 16px 20px; border-radius: 14px; background: #073b78; color: white; font-size: 19px; font-weight: 700; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #f3b53f; outline-offset: 3px; }
+    .hint { margin: 18px 0 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="cambi-turno-icon.png" alt="Logo Cambi Turno">
+    <h1>Cambi Turno</h1>
+    <p>Consulta i turni del personale.</p>
+    <a href="https://www.appsheet.com/start/472d5cbf-a028-4f4c-bdf1-af694ba97557">APRI CAMBI TURNO</a>
+    <p class="hint">Puoi aggiungere questa pagina alla schermata Home per ritrovare il logo.</p>
+  </main>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
+    }
+  </script>
+</body>
+</html>
