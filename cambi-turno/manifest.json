@@ -1,23 +1,14 @@
 {
   "name": "Cambi Turno",
   "short_name": "Cambi Turno",
+  "description": "Consulta i turni del personale navigante.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef4fa",
   "theme_color": "#073b78",
   "icons": [
-    {
-      "src": "cambi-turno-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "cambi-turno-icon.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "cambi-turno-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "cambi-turno-icon.png", "sizes": "any", "type": "image/png", "purpose": "any" }
   ]
 }
