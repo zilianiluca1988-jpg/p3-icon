@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cambi-turno-shell-v3';
+const CACHE_NAME = 'cambi-turno-shell-v4';
 const SHELL_FILES = ['./', './index.html', './manifest.json', './cambi-turno-icon-192.png', './cambi-turno-icon.png'];
 
 self.addEventListener('install', event => {
