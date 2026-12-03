@@ -1,7 +1,7 @@
 {
   "id": "/p3-icon/cambi-turno/",
-  "name": "Cambi Turno",
-  "short_name": "Cambi Turno",
+  "name": "Turni Monte Isola",
+  "short_name": "Turni Monte Isola",
   "description": "Consulta i turni del personale navigante.",
   "start_url": "/p3-icon/cambi-turno/",
   "scope": "/p3-icon/cambi-turno/",
