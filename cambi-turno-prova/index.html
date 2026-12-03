@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#073b78">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cambi Turno">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cambi Turno</title>
+  <link rel="icon" type="image/png" href="../cambi-turno/cambi-turno-icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="../cambi-turno/cambi-turno-icon-192.png">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172b43;
+      background: #edf3fa;
+      --navy: #073b78;
+      --blue: #145da0;
+      --line: #d7e1ed;
+      --name-width: 154px;
+      --day-width: 76px;
+      --month-height: 42px;
+      --weekday-height: 32px;
+      --number-height: 34px;
+      --bottom-nav-height: 68px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom)); }
+    button { font: inherit; }
+    .topbar {
+      color: #fff;
+      background: linear-gradient(125deg, #052b62 0%, #0c4e92 100%);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 16px;
+      box-shadow: 0 5px 18px #052b6233;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; max-width: 1500px; margin: auto; }
+    .brand img { width: 44px; height: 44px; object-fit: cover; border-radius: 13px; box-shadow: 0 3px 10px #001c3d66; }
+    .brand h1 { margin: 0; font-size: 21px; line-height: 1.15; letter-spacing: .01em; }
+    .brand p { margin: 3px 0 0; color: #d7eaff; font-size: 12px; }
+    main { width: min(100%, 1500px); margin: 0 auto; padding: 14px 12px 20px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 2px 12px; }
+    .view-title { min-width: 0; }
+    .view-title h2 { margin: 0; color: #15375a; font-size: 17px; }
+    .view-title p { margin: 3px 0 0; color: #657990; font-size: 12px; }
+    .refresh {
+      flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 0 13px; border: 1px solid #c9d8e8; border-radius: 13px;
+      color: var(--navy); background: white; font-weight: 700; box-shadow: 0 2px 6px #173f6410;
+    }
+    .refresh:active { transform: translateY(1px); }
+    .refresh:disabled { opacity: .7; }
+    .refresh svg { width: 17px; height: 17px; }
+    .notice { margin: 0 2px 10px; color: #526a84; font-size: 12px; min-height: 16px; }
+    .notice.error { color: #a33b37; }
+    .crew-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 2px 10px; padding: 4px; border-radius: 14px; background: #e6eef7; }
+    .crew-filter-button { min-height: 42px; border: 0; border-radius: 11px; color: #35516e; background: transparent; font-size: 13px; font-weight: 750; }
+    .crew-filter-button[aria-pressed="true"] { color: #fff; background: var(--navy); box-shadow: 0 3px 9px #073b7833; }
+    .table-shell {
+      height: calc(100dvh - 258px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      min-height: 280px; overflow: auto; overscroll-behavior: contain;
+      border: 1px solid #cedae7; border-radius: 15px; background: #fff;
+      box-shadow: 0 5px 18px #123b6412; scrollbar-color: #9db2c9 #edf2f7; scrollbar-width: thin;
+    }
+    table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; color: #17314c; font-size: 12px; }
+    col.name-col { width: var(--name-width); }
+    col.day-col { width: var(--day-width); }
+    th, td { height: 42px; padding: 5px 7px; text-align: center; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    thead th { position: sticky; white-space: nowrap; }
+    thead tr.month-row th { top: 0; height: var(--month-height); z-index: 4; color: white; background: var(--navy); font-size: 12px; letter-spacing: .04em; }
+    thead tr.weekday-row th { top: var(--month-height); height: var(--weekday-height); z-index: 4; background: #eaf2fb; color: #234667; font-weight: 700; }
+    thead tr.number-row th { top: calc(var(--month-height) + var(--weekday-height)); height: var(--number-height); z-index: 4; background: #f5f8fc; color: #132d49; font-weight: 800; }
+    thead th.sticky-left { left: 0; z-index: 8 !important; text-align: left; padding-left: 12px; }
+    thead tr.month-row th.sticky-left { background: #052d64; }
+    thead tr.weekday-row th.sticky-left, thead tr.number-row th.sticky-left { box-shadow: 3px 0 7px #18395b18; }
+    tbody th.sticky-left { position: sticky; left: 0; z-index: 2; width: var(--name-width); min-width: var(--name-width); text-align: left; padding-left: 12px; color: #173b60; background: #fff; font-weight: 750; box-shadow: 3px 0 7px #18395b12; }
+    tbody td { background: #fff; font-weight: 650; }
+    tbody tr:nth-child(even) td, tbody tr:nth-child(even) th.sticky-left { background-color: #f8fafc; }    tbody tr.group-divider td, tbody tr.group-divider th.sticky-left { border-top: 3px solid #145da0; }
+    tbody tr:hover td, tbody tr:hover th.sticky-left { background-color: #edf5fd; }
+    .sunday { color: #c64048 !important; }
+    thead .sunday { background-color: #fff0f0 !important; }
+    tbody td.sunday { background-color: #fffafa; }
+    tbody tr:nth-child(even) td.sunday { background-color: #fff5f5; }
+    .month-group { border-right: 2px solid #ffffff44; }
+    .day-cell { padding: 3px; }
+    .shift { display: inline-block; max-width: 100%; padding: 4px 5px; border-radius: 7px; line-height: 1.1; white-space: nowrap; }
+    .shift.c { color: #174e8a; background: #e4f0ff; }
+    .shift.p { color: #087265; background: #def5ef; }
+    .shift.con { color: #5c536f; background: #eeeaf5; }
+    .shift.off { color: #7b8b9b; background: #eff3f6; }
+    .shift.other { color: #805419; background: #fff0d6; }
+    .empty { color: #c6d0db; font-weight: 400; }
+    .empty-state { margin: 30px auto; padding: 24px; width: min(100%, 440px); text-align: center; border: 1px solid #d5e0eb; border-radius: 18px; background: #fff; color: #5a7087; }
+    .empty-state strong { display: block; color: #18395d; font-size: 16px; margin-bottom: 7px; }
+    .today-card { overflow: hidden; border: 1px solid #d2deeb; border-radius: 17px; background: #fff; box-shadow: 0 5px 18px #123b6412; }
+    .today-heading { padding: 18px; color: #fff; background: linear-gradient(120deg, #073b78, #1564a9); }
+    .today-heading .eyebrow { margin: 0 0 5px; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: #cfe4fa; }
+    .today-heading h2 { margin: 0; font-size: 22px; }
+    .today-heading p { margin: 5px 0 0; color: #e3f0fc; font-size: 13px; }
+    .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 12px; }
+    .shift-group { overflow: hidden; border: 1px solid #e1e9f1; border-radius: 13px; }
+    .shift-group h3 { margin: 0; padding: 10px 12px; color: #174e8a; background: #e9f2fc; font-size: 14px; }
+    .shift-group.p h3 { color: #087265; background: #e1f4ef; }
+    .shift-group ul { list-style: none; margin: 0; padding: 4px 12px; }
+    .shift-group li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #edf1f5; font-size: 13px; }
+    .shift-group li:last-child { border-bottom: 0; }
+    .shift-group li span:last-child { color: #61758b; font-weight: 700; text-align: right; }
+    .today-empty { padding: 22px 18px; color: #5c7086; text-align: center; }
+    .bottom-nav {
+      position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px;
+      height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom)); padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+      background: #fff; border-top: 1px solid #d9e3ed; box-shadow: 0 -4px 16px #16395710;
+    }
+    .nav-button { min-width: 120px; border: 0; border-radius: 13px; color: #63768a; background: transparent; font-size: 12px; font-weight: 750; letter-spacing: .04em; }
+    .nav-button[aria-current="page"] { color: #fff; background: var(--navy); box-shadow: 0 3px 10px #073b7833; }
+    .loading { animation: pulse 1s ease-in-out infinite alternate; }
+    @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
+    @media (max-width: 600px) {
+      :root { --name-width: 132px; --day-width: 70px; --bottom-nav-height: 62px; --month-height: 39px; --weekday-height: 30px; --number-height: 32px; }
+      .brand img { width: 40px; height: 40px; border-radius: 12px; }
+      .brand h1 { font-size: 19px; }
+      main { padding: 12px 8px 14px; }
+      .toolbar { margin-bottom: 9px; }
+      .view-title h2 { font-size: 16px; }
+      .table-shell { height: calc(100dvh - 244px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 240px; border-radius: 12px; }
+      th, td { font-size: 11px; }
+      .shift { padding: 4px 3px; }
+      .groups { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 900px) {
+      main { padding: 22px 20px; }
+      .table-shell { height: calc(100dvh - 248px); }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../cambi-turno/cambi-turno-icon-192.png" alt="">
+      <div><h1>Cambi Turno</h1><p>Anteprima filtri · prova separata</p></div>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="view-title"><h2 id="viewHeading">Turni</h2><p id="viewSubheading">Calendario completo</p></div>
+      <button class="refresh" id="refreshButton" type="button" aria-label="Aggiorna i turni">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Aggiorna
+      </button>
+    </div>
+    <p class="notice" id="notice" role="status" aria-live="polite">Carico i turni…</p>
+    <section id="turnsView" aria-label="Calendario dei turni">
+      <div class="crew-filter" role="group" aria-label="Filtra il personale">
+        <button class="crew-filter-button" type="button" data-crew-filter="all" aria-pressed="true">Tutti</button>
+        <button class="crew-filter-button" type="button" data-crew-filter="commanders" aria-pressed="false">Comandanti</button>
+        <button class="crew-filter-button" type="button" data-crew-filter="marinai" aria-pressed="false">Marinai</button>
+      </div>
+      <div class="table-shell" id="tableShell"></div>
+    </section>
+    <section id="todayView" hidden aria-label="Turni di oggi"></section>
+  </main>
+  <nav class="bottom-nav" aria-label="Sezioni">
+    <button class="nav-button" id="turnsTab" type="button" aria-current="page">TURNI</button>
+    <button class="nav-button" id="todayTab" type="button">OGGI</button>
+  </nav>
+  <script>
+    const CSV_URL = 'https://docs.google.com/spreadsheets/d/1i32jKGhz0opdaWMGQfEp1LNETVDVtloxKsHgPxJ5Gd8/export?format=csv&gid=481455835';
+    const CACHE_KEY = 'cambi-turno-readonly-v1';
+    const monthNames = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
+    let schedule = null;
+    let activeView = 'turns';
+    let crewFilter = 'all';
+    const $ = id => document.getElementById(id);
+
+    function parseCsv(text) {
+      const rows = []; let row = []; let cell = ''; let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+          if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; }
+        else cell += ch;
+      }
+      if (cell.length || row.length) { row.push(cell.replace(/\r$/, '')); rows.push(row); }
+      return rows;
+    }
+    function clean(value) { return String(value ?? '').replace(/^\uFEFF/, '').trim(); }
+    function normalize(value) { return clean(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
+    function unpack(rows) {
+      if (!rows.length) throw new Error('Il foglio non contiene dati.');
+      const findRow = label => rows.findIndex(row => normalize(row[0]) === label);
+      const monthIndex = findRow('MESE'), weekdayIndex = findRow('GIORNO'), numberIndex = findRow('NUMERO');
+      if (monthIndex < 0 || weekdayIndex < 0 || numberIndex < 0) throw new Error('Non trovo le righe MESE, GIORNO e NUMERO nel foglio.');
+      const months = rows[monthIndex].slice(1).map(clean);
+      const weekdays = rows[weekdayIndex].slice(1).map(clean);
+      const numbers = rows[numberIndex].slice(1).map(clean);
+      const count = Math.max(months.length, weekdays.length, numbers.length);
+      while (months.length < count) months.push('');
+      while (weekdays.length < count) weekdays.push('');
+      while (numbers.length < count) numbers.push('');
+      let carriedMonth = '';
+      for (let i = 0; i < count; i++) { if (months[i]) carriedMonth = months[i]; else months[i] = carriedMonth; }
+      const firstEmployeeIndex = Math.max(monthIndex, weekdayIndex, numberIndex) + 1;
+      const people = rows.slice(firstEmployeeIndex)
+        .filter(row => clean(row[0]))
+        .map(row => ({ name: clean(row[0]), shifts: Array.from({length: count}, (_, i) => clean(row[i + 1])) }));
+      return { months, weekdays, numbers, people };
+    }
+    function say(message, kind = '') { const el = $('notice'); el.textContent = message; el.className = `notice ${kind}`.trim(); }
+    function safeText(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+    function shiftClass(value) {
+      const normalized = normalize(value);
+      if (!normalized || normalized === '-') return 'off';
+      if (normalized.startsWith('C1') || normalized.startsWith('C2') || normalized.startsWith('C3')) return 'c';
+      if (normalized.startsWith('P1') || normalized.startsWith('P2') || normalized.startsWith('P3')) return 'p';
+      if (normalized === 'CON') return 'con';
+      return 'other';
+    }
+    function monthGroups(months) {
+      const groups = [];
+      months.forEach((value, index) => {
+        const name = value || '—';
+        const last = groups[groups.length - 1];
+        if (last && last.name === name) last.count++;
+        else groups.push({name, count: 1, start: index});
+      });
+      return groups;
+    }
+    function renderTable() {
+      const {months, weekdays, numbers, people} = schedule;
+      if (!months.length) { $('tableShell').innerHTML = '<div class="empty-state"><strong>Il calendario è vuoto</strong>Nel foglio non risultano giorni da mostrare.</div>'; return; }
+      const markerIndex = people.findIndex(person => normalize(person.name) === 'MARINAI');
+      const ghidiniIndex = people.findIndex(person => normalize(person.name).startsWith('GHIDINI'));
+      const splitIndex = markerIndex >= 0 ? markerIndex : ghidiniIndex;
+      const hasSplit = splitIndex >= 0;
+      const sailorStart = markerIndex >= 0 ? markerIndex + 1 : ghidiniIndex;
+      const commanders = people.filter((person, index) => hasSplit && index < splitIndex && normalize(person.name) !== 'MARINAI');
+      const sailors = people.filter((person, index) => hasSplit && index >= sailorStart && normalize(person.name) !== 'MARINAI');
+      const visiblePeople = crewFilter === 'commanders' ? commanders : crewFilter === 'marinai' ? sailors : people.filter(person => normalize(person.name) !== 'MARINAI');
+      const cols = '<colgroup><col class="name-col">' + months.map(() => '<col class="day-col">').join('') + '</colgroup>';
+      const monthCells = monthGroups(months).map(group => '<th class="month-group" colspan="' + group.count + '">' + safeText(group.name) + '</th>').join('');
+      const weekdayCells = weekdays.map(day => '<th class="' + (normalize(day) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
+      const numberCells = numbers.map((day, i) => '<th class="' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
+      const divider = '<tr class="crew-divider"><th scope="row" class="sticky-left">MARINAI</th><td colspan="' + months.length + '"></td></tr>';
+      const personRow = person => '<tr class="' + (normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : '') + '"><th scope="row" class="sticky-left">' + safeText(person.name) + '</th>' + person.shifts.map((value, i) => {
+        const text = value ? '<span class="shift ' + shiftClass(value) + '">' + safeText(value === '-' ? '–' : value) + '</span>' : '<span class="empty">·</span>';
+        return '<td class="day-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + text + '</td>';
+      }).join('') + '</tr>';
+      let body;
+      if (crewFilter === 'all') {
+        if (markerIndex >= 0) body = people.map(person => normalize(person.name) === 'MARINAI' ? divider : personRow(person)).join('');
+        else if (hasSplit) body = people.slice(0, splitIndex).map(personRow).join('') + divider + people.slice(splitIndex).map(personRow).join('');
+        else body = people.map(personRow).join('');
+      } else if (crewFilter === 'commanders') body = commanders.map(personRow).join('');
+      else body = (hasSplit ? divider : '') + sailors.map(personRow).join('');
+      $('tableShell').innerHTML = '<table aria-label="Turni per giorno">' + cols + '<thead><tr class="month-row"><th class="sticky-left">MESE</th>' + monthCells + '</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>' + weekdayCells + '</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>' + numberCells + '</tr></thead><tbody>' + body + '</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; } #tableShell tbody tr.crew-divider > * { background: #dcecff !important; color: #073b78; font-weight: 800; border-top: 2px solid #145da0; border-bottom: 2px solid #145da0; }</style>';
+      const groupLabel = crewFilter === 'commanders' ? 'Comandanti' : crewFilter === 'marinai' ? 'Marinai' : 'persone';
+      $('viewSubheading').textContent = months.length + ' giorni · ' + visiblePeople.length + ' ' + groupLabel;
+    }
+    function renderToday() {
+      const now = new Date();
+      const month = monthNames[now.getMonth()];
+      const dateNumber = String(now.getDate());
+      const dayIndex = schedule.months.findIndex((value, i) => normalize(value) === month && clean(schedule.numbers[i]) === dateNumber);
+      const title = new Intl.DateTimeFormat('it-IT', {weekday:'long', day:'numeric', month:'long'}).format(now);
+      const heading = `<div class="today-heading"><p class="eyebrow">TURNI DI OGGI</p><h2>${safeText(title.charAt(0).toUpperCase() + title.slice(1))}</h2><p>${dayIndex >= 0 ? `${safeText(schedule.weekdays[dayIndex])} · ${safeText(month)}` : 'La data di oggi non è presente nel calendario caricato'}</p></div>`;
+      if (dayIndex < 0) {
+        $('todayView').innerHTML = `<div class="today-card">${heading}<div class="today-empty">Non trovo questa data nella scheda. Aggiorna i turni o apri la vista completa.</div></div>`;
+        return;
+      }
+      const order = ['C1','C2','C3','P1','P2','P3'];
+      const groups = order.map(code => {
+        const assigned = schedule.people.filter(person => normalize(person.shifts[dayIndex]).startsWith(code));
+        return assigned.length ? `<article class="shift-group ${code.startsWith('P') ? 'p' : 'c'}"><h3>${code}</h3><ul>${assigned.map(person => `<li><span>${safeText(person.name)}</span><span>${safeText(person.shifts[dayIndex])}</span></li>`).join('')}</ul></article>` : '';
+      }).join('');
+      $('todayView').innerHTML = `<div class="today-card">${heading}${groups ? `<div class="groups">${groups}</div>` : '<div class="today-empty">Nessun turno C1, C2, C3, P1, P2 o P3 assegnato oggi.</div>'}</div>`;
+    }
+    function setView(view) {
+      activeView = view;
+      const isToday = view === 'today';
+      $('turnsView').hidden = isToday; $('todayView').hidden = !isToday;
+      $('turnsTab').toggleAttribute('aria-current', !isToday); $('todayTab').toggleAttribute('aria-current', isToday);
+      if (!isToday) $('turnsTab').setAttribute('aria-current','page'); else $('turnsTab').removeAttribute('aria-current');
+      if (isToday) $('todayTab').setAttribute('aria-current','page'); else $('todayTab').removeAttribute('aria-current');
+      $('viewHeading').textContent = isToday ? 'Oggi' : 'Turni';
+      $('viewSubheading').textContent = isToday ? 'Turni C1, C2, C3, P1, P2 e P3' : schedule ? `${schedule.months.length} giorni · ${schedule.people.length} persone` : 'Calendario completo';
+      if (isToday && schedule) renderToday();
+      if (!isToday && schedule) renderTable();
+    }
+    async function refresh() {
+      const button = $('refreshButton'); button.disabled = true; button.classList.add('loading'); say('Aggiorno i turni…');
+      try {
+        const response = await fetch(`${CSV_URL}&_=${Date.now()}`, {cache:'no-store'});
+        if (!response.ok) throw new Error(`Il foglio non risponde (${response.status}).`);
+        const csv = await response.text();
+        if (csv.trimStart().startsWith('<!DOCTYPE') || csv.trimStart().startsWith('<html')) throw new Error('Il foglio non è raggiungibile senza accesso. Controlla la condivisione del foglio.');
+        schedule = unpack(parseCsv(csv));
+        const savedAt = new Date().toISOString();
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({schedule, savedAt})); } catch { /* La vista resta disponibile anche senza cache locale. */ }
+        renderTable(); if (activeView === 'today') renderToday();
+        say(`Aggiornato alle ${new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit'}).format(new Date(savedAt))}.`);
+      } catch (error) {
+        let saved = null;
+        try { saved = localStorage.getItem(CACHE_KEY); } catch { /* La lettura del foglio resta indipendente dalla cache. */ }
+        if (saved) {
+          try {
+            const cached = JSON.parse(saved); schedule = cached.schedule; renderTable(); if (activeView === 'today') renderToday();
+            say(`Non riesco ad aggiornare. Mostro i dati salvati alle ${new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short'}).format(new Date(cached.savedAt))}.`, 'error');
+          } catch { say(error.message || 'Non riesco a leggere il foglio.', 'error'); }
+        } else say(error.message || 'Non riesco a leggere il foglio. Controlla la connessione e riprova.', 'error');
+      } finally { button.disabled = false; button.classList.remove('loading'); }
+    }
+    $('refreshButton').addEventListener('click', refresh);
+    $('turnsTab').addEventListener('click', () => setView('turns'));
+    $('todayTab').addEventListener('click', () => setView('today'));
+    document.querySelectorAll('[data-crew-filter]').forEach(button => button.addEventListener('click', () => {
+      crewFilter = button.dataset.crewFilter;
+      document.querySelectorAll('[data-crew-filter]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      if (schedule && activeView === 'turns') renderTable();
+    }));
+    refresh();
+    setInterval(refresh, 5 * 60 * 1000);
+  </script>
+</body>
+</html>
