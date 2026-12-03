@@ -248,7 +248,6 @@
       const monthCells = monthGroups(months).map(group => '<th class="month-group" colspan="' + group.count + '">' + safeText(group.name) + '</th>').join('');
       const weekdayCells = weekdays.map(day => '<th class="' + (normalize(day) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
       const numberCells = numbers.map((day, i) => '<th class="' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
-      const divider = '<tr class="crew-divider"><th scope="row" class="sticky-left">MARINAI</th><td colspan="' + months.length + '"></td></tr>';
       const personRow = person => '<tr class="' + (normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : '') + '"><th scope="row" class="sticky-left">' + safeText(person.name) + '</th>' + person.shifts.map((value, i) => {
         const text = value ? '<span class="shift ' + shiftClass(value) + '">' + safeText(value === '-' ? '–' : value) + '</span>' : '<span class="empty">·</span>';
         return '<td class="day-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + text + '</td>';
@@ -256,8 +255,8 @@
       let body;
       if (crewFilter === 'all') body = visiblePeople.map(personRow).join('');
       else if (crewFilter === 'commanders') body = commanders.map(personRow).join('');
-      else body = (hasSplit ? divider : '') + sailors.map(personRow).join('');
-      $('tableShell').innerHTML = '<table aria-label="Turni per giorno">' + cols + '<thead><tr class="month-row"><th class="sticky-left">MESE</th>' + monthCells + '</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>' + weekdayCells + '</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>' + numberCells + '</tr></thead><tbody>' + body + '</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; } #tableShell tbody tr.crew-divider > * { background: #dcecff !important; color: #073b78; font-weight: 800; border-top: 2px solid #145da0; border-bottom: 2px solid #145da0; }</style>';
+      else body = sailors.map(personRow).join('');
+      $('tableShell').innerHTML = '<table aria-label="Turni per giorno">' + cols + '<thead><tr class="month-row"><th class="sticky-left">MESE</th>' + monthCells + '</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>' + weekdayCells + '</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>' + numberCells + '</tr></thead><tbody>' + body + '</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; }</style>';
       const groupLabel = crewFilter === 'commanders' ? 'Comandanti' : crewFilter === 'marinai' ? 'Marinai' : 'persone';
       $('viewSubheading').textContent = months.length + ' giorni · ' + visiblePeople.length + ' ' + groupLabel;
     }
