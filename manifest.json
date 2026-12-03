@@ -1,7 +1,9 @@
 {
+  "id": "/p3-icon/",
   "name": "P3",
   "short_name": "P3",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f4f4f4",
   "theme_color": "#2196f3",
