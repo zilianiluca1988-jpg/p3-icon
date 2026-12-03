@@ -55,8 +55,11 @@
     .refresh svg { width: 17px; height: 17px; }
     .notice { margin: 0 2px 10px; color: #526a84; font-size: 12px; min-height: 16px; }
     .notice.error { color: #a33b37; }
+    .crew-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 2px 10px; padding: 4px; border-radius: 14px; background: #e6eef7; }
+    .crew-filter-button { min-height: 42px; border: 0; border-radius: 11px; color: #35516e; background: transparent; font-size: 13px; font-weight: 750; }
+    .crew-filter-button[aria-pressed="true"] { color: #fff; background: var(--navy); box-shadow: 0 3px 9px #073b7833; }
     .table-shell {
-      height: calc(100dvh - 208px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      height: calc(100dvh - 258px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       min-height: 280px; overflow: auto; overscroll-behavior: contain;
       border: 1px solid #cedae7; border-radius: 15px; background: #fff;
       box-shadow: 0 5px 18px #123b6412; scrollbar-color: #9db2c9 #edf2f7; scrollbar-width: thin;
@@ -121,14 +124,14 @@
       main { padding: 12px 8px 14px; }
       .toolbar { margin-bottom: 9px; }
       .view-title h2 { font-size: 16px; }
-      .table-shell { height: calc(100dvh - 194px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 240px; border-radius: 12px; }
+      .table-shell { height: calc(100dvh - 244px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 240px; border-radius: 12px; }
       th, td { font-size: 11px; }
       .shift { padding: 4px 3px; }
       .groups { grid-template-columns: 1fr; }
     }
     @media (min-width: 900px) {
       main { padding: 22px 20px; }
-      .table-shell { height: calc(100dvh - 198px); }
+      .table-shell { height: calc(100dvh - 248px); }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
   </style>
@@ -150,6 +153,11 @@
     </div>
     <p class="notice" id="notice" role="status" aria-live="polite">Carico i turni…</p>
     <section id="turnsView" aria-label="Calendario dei turni">
+      <div class="crew-filter" role="group" aria-label="Filtra il personale">
+        <button class="crew-filter-button" type="button" data-crew-filter="all" aria-pressed="true">Tutti</button>
+        <button class="crew-filter-button" type="button" data-crew-filter="commanders" aria-pressed="false">Comandanti</button>
+        <button class="crew-filter-button" type="button" data-crew-filter="marinai" aria-pressed="false">Marinai</button>
+      </div>
       <div class="table-shell" id="tableShell"></div>
     </section>
     <section id="todayView" hidden aria-label="Turni di oggi"></section>
@@ -164,6 +172,7 @@
     const monthNames = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
     let schedule = null;
     let activeView = 'turns';
+    let crewFilter = 'all';
     const $ = id => document.getElementById(id);
 
     function parseCsv(text) {
@@ -227,16 +236,33 @@
     function renderTable() {
       const {months, weekdays, numbers, people} = schedule;
       if (!months.length) { $('tableShell').innerHTML = '<div class="empty-state"><strong>Il calendario è vuoto</strong>Nel foglio non risultano giorni da mostrare.</div>'; return; }
-      const cols = `<colgroup><col class="name-col">${months.map(() => '<col class="day-col">').join('')}</colgroup>`;
-      const monthCells = monthGroups(months).map(group => `<th class="month-group" colspan="${group.count}">${safeText(group.name)}</th>`).join('');
-      const weekdayCells = weekdays.map((day, i) => `<th class="${normalize(day) === 'DOM' ? 'sunday' : ''}">${safeText(day || ' ')}</th>`).join('');
-      const numberCells = numbers.map((day, i) => `<th class="${normalize(weekdays[i]) === 'DOM' ? 'sunday' : ''}">${safeText(day || ' ')}</th>`).join('');
-      const body = people.map(person => `<tr class="${normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : ''}"><th scope="row" class="sticky-left">${safeText(person.name)}</th>${person.shifts.map((value, i) => {
-        const text = value ? `<span class="shift ${shiftClass(value)}">${safeText(value === '-' ? '–' : value)}</span>` : '<span class="empty">·</span>';
-        return `<td class="day-cell ${normalize(weekdays[i]) === 'DOM' ? 'sunday' : ''}">${text}</td>`;
-      }).join('')}</tr>`).join('');
-      $('tableShell').innerHTML = `<table aria-label="Turni per giorno">${cols}<thead><tr class="month-row"><th class="sticky-left">MESE</th>${monthCells}</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>${weekdayCells}</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>${numberCells}</tr></thead><tbody>${body}</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; }</style>`;
-      $('viewSubheading').textContent = `${months.length} giorni · ${people.length} persone`;
+      const markerIndex = people.findIndex(person => normalize(person.name) === 'MARINAI');
+      const ghidiniIndex = people.findIndex(person => normalize(person.name).startsWith('GHIDINI'));
+      const splitIndex = markerIndex >= 0 ? markerIndex : ghidiniIndex;
+      const hasSplit = splitIndex >= 0;
+      const sailorStart = markerIndex >= 0 ? markerIndex + 1 : ghidiniIndex;
+      const commanders = people.filter((person, index) => hasSplit && index < splitIndex && normalize(person.name) !== 'MARINAI');
+      const sailors = people.filter((person, index) => hasSplit && index >= sailorStart && normalize(person.name) !== 'MARINAI');
+      const visiblePeople = crewFilter === 'commanders' ? commanders : crewFilter === 'marinai' ? sailors : people.filter(person => normalize(person.name) !== 'MARINAI');
+      const cols = '<colgroup><col class="name-col">' + months.map(() => '<col class="day-col">').join('') + '</colgroup>';
+      const monthCells = monthGroups(months).map(group => '<th class="month-group" colspan="' + group.count + '">' + safeText(group.name) + '</th>').join('');
+      const weekdayCells = weekdays.map(day => '<th class="' + (normalize(day) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
+      const numberCells = numbers.map((day, i) => '<th class="' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
+      const divider = '<tr class="crew-divider"><th scope="row" class="sticky-left">MARINAI</th><td colspan="' + months.length + '"></td></tr>';
+      const personRow = person => '<tr class="' + (normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : '') + '"><th scope="row" class="sticky-left">' + safeText(person.name) + '</th>' + person.shifts.map((value, i) => {
+        const text = value ? '<span class="shift ' + shiftClass(value) + '">' + safeText(value === '-' ? '–' : value) + '</span>' : '<span class="empty">·</span>';
+        return '<td class="day-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + text + '</td>';
+      }).join('') + '</tr>';
+      let body;
+      if (crewFilter === 'all') {
+        if (markerIndex >= 0) body = people.map(person => normalize(person.name) === 'MARINAI' ? divider : personRow(person)).join('');
+        else if (hasSplit) body = people.slice(0, splitIndex).map(personRow).join('') + divider + people.slice(splitIndex).map(personRow).join('');
+        else body = people.map(personRow).join('');
+      } else if (crewFilter === 'commanders') body = commanders.map(personRow).join('');
+      else body = (hasSplit ? divider : '') + sailors.map(personRow).join('');
+      $('tableShell').innerHTML = '<table aria-label="Turni per giorno">' + cols + '<thead><tr class="month-row"><th class="sticky-left">MESE</th>' + monthCells + '</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>' + weekdayCells + '</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>' + numberCells + '</tr></thead><tbody>' + body + '</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; } #tableShell tbody tr.crew-divider > * { background: #dcecff !important; color: #073b78; font-weight: 800; border-top: 2px solid #145da0; border-bottom: 2px solid #145da0; }</style>';
+      const groupLabel = crewFilter === 'commanders' ? 'Comandanti' : crewFilter === 'marinai' ? 'Marinai' : 'persone';
+      $('viewSubheading').textContent = months.length + ' giorni · ' + visiblePeople.length + ' ' + groupLabel;
     }
     function renderToday() {
       const now = new Date();
@@ -294,6 +320,11 @@
     $('refreshButton').addEventListener('click', refresh);
     $('turnsTab').addEventListener('click', () => setView('turns'));
     $('todayTab').addEventListener('click', () => setView('today'));
+    document.querySelectorAll('[data-crew-filter]').forEach(button => button.addEventListener('click', () => {
+      crewFilter = button.dataset.crewFilter;
+      document.querySelectorAll('[data-crew-filter]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+      if (schedule && activeView === 'turns') renderTable();
+    }));
     refresh();
     setInterval(refresh, 5 * 60 * 1000);
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js'));
