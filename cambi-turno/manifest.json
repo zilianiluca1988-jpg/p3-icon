@@ -1,9 +1,10 @@
 {
+  "id": "/p3-icon/cambi-turno/",
   "name": "Cambi Turno",
   "short_name": "Cambi Turno",
   "description": "Consulta i turni del personale navigante.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/p3-icon/cambi-turno/",
+  "scope": "/p3-icon/cambi-turno/",
   "display": "standalone",
   "background_color": "#eef4fa",
   "theme_color": "#073b78",
