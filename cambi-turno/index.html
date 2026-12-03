@@ -254,11 +254,8 @@
         return '<td class="day-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + text + '</td>';
       }).join('') + '</tr>';
       let body;
-      if (crewFilter === 'all') {
-        if (markerIndex >= 0) body = people.map(person => normalize(person.name) === 'MARINAI' ? divider : personRow(person)).join('');
-        else if (hasSplit) body = people.slice(0, splitIndex).map(personRow).join('') + divider + people.slice(splitIndex).map(personRow).join('');
-        else body = people.map(personRow).join('');
-      } else if (crewFilter === 'commanders') body = commanders.map(personRow).join('');
+      if (crewFilter === 'all') body = visiblePeople.map(personRow).join('');
+      else if (crewFilter === 'commanders') body = commanders.map(personRow).join('');
       else body = (hasSplit ? divider : '') + sailors.map(personRow).join('');
       $('tableShell').innerHTML = '<table aria-label="Turni per giorno">' + cols + '<thead><tr class="month-row"><th class="sticky-left">MESE</th>' + monthCells + '</tr><tr class="weekday-row"><th class="sticky-left">GIORNO</th>' + weekdayCells + '</tr><tr class="number-row"><th class="sticky-left">NUMERO</th>' + numberCells + '</tr></thead><tbody>' + body + '</tbody></table><style>#tableShell tbody tr.group-divider > * { border-top: 3px solid #145da0 !important; } #tableShell tbody tr.crew-divider > * { background: #dcecff !important; color: #073b78; font-weight: 800; border-top: 2px solid #145da0; border-bottom: 2px solid #145da0; }</style>';
       const groupLabel = crewFilter === 'commanders' ? 'Comandanti' : crewFilter === 'marinai' ? 'Marinai' : 'persone';
