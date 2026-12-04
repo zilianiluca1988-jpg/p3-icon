@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#073b78">
-    <title>Turni Monte Isola · Prova modifiche</title>
+    <title>Turni Monte Isola</title>
   <style>
     :root {
       color-scheme: light;
@@ -153,7 +153,7 @@
     </div>
   </header>
   <main>
-    <div class="trial-banner" role="note"><strong>ANTEPRIMA INTERATTIVA</strong><span>Puoi provare i turni; le modifiche sono temporanee e non vengono scritte nel foglio.</span></div>
+    <div class="trial-banner" role="note"><strong>MODIFICA TURNI</strong><span>Tocca una cella per modificare il turno. Le modifiche vengono salvate nel foglio Google.</span></div>
     <div class="toolbar">
       <div class="view-title"><h2 id="viewHeading">Turni</h2><p id="viewSubheading">Calendario completo</p></div>
       <button class="refresh" id="refreshButton" type="button" aria-label="Aggiorna i turni">
@@ -168,7 +168,7 @@
         <button class="crew-filter-button" type="button" data-crew-filter="commanders" aria-pressed="false">Comandanti</button>
         <button class="crew-filter-button" type="button" data-crew-filter="marinai" aria-pressed="false">Marinai</button>
       </div>
-      <p class="trial-status" id="trialStatus" aria-live="polite">Nessuna modifica provata</p>
+      <p class="trial-status" id="trialStatus" aria-live="polite">Le modifiche confermate vengono salvate nel foglio.</p>
       <div class="table-shell" id="tableShell"></div>
     </section>
     <section id="todayView" hidden aria-label="Turni di oggi"></section>
@@ -179,7 +179,8 @@
   </nav>
   <script>
     const CSV_URL = 'https://docs.google.com/spreadsheets/d/1i32jKGhz0opdaWMGQfEp1LNETVDVtloxKsHgPxJ5Gd8/export?format=csv&gid=481455835';
-    const CACHE_KEY = 'cambi-turno-readonly-v1';
+    const CACHE_KEY = 'cambi-turno-write-v1';
+const WRITE_URL = 'https://script.google.com/macros/s/AKfycbwAlQFtxiaMklXT_OfdJjXyc56B9L4bjh13R81VlUhfKshB69clBnb1JhXr69Mm5KSm1w/exec';
     const monthNames = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
     let schedule = null;
     let activeView = 'turns';
@@ -271,28 +272,54 @@
       const groupLabel = crewFilter === 'commanders' ? 'Comandanti' : crewFilter === 'marinai' ? 'Marinai' : 'persone';
       $('viewSubheading').textContent = months.length + ' giorni · ' + visiblePeople.length + ' ' + groupLabel;
     }
-    let previewEditCount = 0;
-    function openTrialEditor(personIndex, dayIndex) {
-      const person = schedule && schedule.people[personIndex];
-      if (!person || dayIndex < 0 || dayIndex >= person.shifts.length) return;
-      const dialog = document.createElement('dialog');
-      dialog.className = 'shift-editor';
-      const dateLabel = [schedule.weekdays[dayIndex], schedule.numbers[dayIndex], schedule.months[dayIndex]].filter(Boolean).join(' ');
-      const current = person.shifts[dayIndex] || 'vuoto';
-      const options = ['C1', 'C2', 'C3', 'P1', 'P2', 'P3', '-', 'CON', 'FEST'];
-      dialog.innerHTML = '<form method="dialog"><h2>Scegli il turno</h2><p class="editor-date">' + safeText(person.name) + ' · ' + safeText(dateLabel) + '</p><p class="editor-current">Turno attuale: ' + safeText(current) + '</p><div class="shift-choice-grid">' + options.map(value => '<button type="button" class="shift-choice ' + (value === '-' ? 'off-choice' : '') + '" data-shift-choice="' + safeText(value) + '">' + safeText(value) + '</button>').join('') + '</div><button class="dialog-close" type="submit">Chiudi</button></form>';
-      dialog.addEventListener('close', () => dialog.remove(), {once:true});
-      dialog.querySelectorAll('[data-shift-choice]').forEach(button => button.addEventListener('click', () => {
-        person.shifts[dayIndex] = button.dataset.shiftChoice;
-        previewEditCount++;
-        $('trialStatus').textContent = 'Modifiche provate: ' + previewEditCount + ' · non salvate nel foglio';
-        dialog.close();
-        renderTable();
-      }));
-      document.body.appendChild(dialog);
-      dialog.showModal();
+    async function openTrialEditor(personIndex, dayIndex) {
+  const person = schedule && schedule.people[personIndex];
+  if (!person || dayIndex < 0 || dayIndex >= person.shifts.length) return;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'shift-editor';
+  const dateLabel = [schedule.weekdays[dayIndex], schedule.numbers[dayIndex], schedule.months[dayIndex]].filter(Boolean).join(' ');
+  const current = person.shifts[dayIndex] || 'vuoto';
+  const options = ['C1', 'C2', 'C3', 'P1', 'P2', 'P3', '-', 'CON', 'FEST'];
+  dialog.innerHTML = '<form method="dialog"><h2>Scegli il turno</h2><p class="editor-date">' + safeText(person.name) + ' · ' + safeText(dateLabel) + '</p><p class="editor-current">Turno attuale: ' + safeText(current) + '</p><div class="shift-choice-grid">' + options.map(value => '<button type="button" class="shift-choice ' + (value === '-' ? 'off-choice' : '') + '" data-shift-choice="' + safeText(value) + '">' + safeText(value) + '</button>').join('') + '</div><button class="dialog-close" type="submit">Annulla</button></form>';
+  dialog.addEventListener('close', () => dialog.remove(), {once:true});
+  dialog.querySelectorAll('[data-shift-choice]').forEach(button => button.addEventListener('click', async () => {
+    const buttons = [...dialog.querySelectorAll('button')];
+    buttons.forEach(option => option.disabled = true);
+    const shift = button.dataset.shiftChoice;
+    const payload = {name: person.name, month: schedule.months[dayIndex], weekday: schedule.weekdays[dayIndex], number: schedule.numbers[dayIndex], shift};
+    say('Salvo il turno nel foglio…');
+    try {
+      await fetch(WRITE_URL, {method:'POST', mode:'no-cors', body:new URLSearchParams({payload:JSON.stringify(payload)})});
+      let confirmed = false;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt) await new Promise(resolve => setTimeout(resolve, 700));
+        const response = await fetch(CSV_URL + '&_=' + Date.now(), {cache:'no-store'});
+        if (!response.ok) continue;
+        const updated = unpack(parseCsv(await response.text()));
+        const index = updated.months.findIndex((month, i) => normalize(month) === normalize(payload.month) && normalize(updated.weekdays[i]) === normalize(payload.weekday) && clean(updated.numbers[i]) === clean(payload.number));
+        const updatedPerson = updated.people.find(item => normalize(item.name) === normalize(payload.name));
+        if (index >= 0 && updatedPerson && normalize(updatedPerson.shifts[index]) === normalize(shift)) {
+          schedule = updated;
+          renderTable();
+          if (activeView === 'today') renderToday();
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({schedule, savedAt:new Date().toISOString()})); } catch {}
+          $('trialStatus').textContent = 'Ultima modifica salvata nel foglio';
+          say('Turno salvato nel foglio Google.');
+          confirmed = true;
+          dialog.close();
+          break;
+        }
+      }
+      if (!confirmed) throw new Error('Il foglio non conferma ancora il nuovo turno. Riprova tra poco.');
+    } catch (error) {
+      say(error.message || 'Salvataggio non riuscito. Controlla la connessione e riprova.', 'error');
+      buttons.forEach(option => option.disabled = false);
     }
-    function renderToday() {
+  }));
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+function renderToday() {
       const now = new Date();
       const month = monthNames[now.getMonth()];
       const dateNumber = String(now.getDate());
