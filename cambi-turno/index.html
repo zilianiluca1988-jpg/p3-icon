@@ -30,9 +30,8 @@
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom)); }
     button { font: inherit; }
-    .editable-cell { cursor:pointer; transition:background .15s, box-shadow .15s; }
-  .editable-cell:hover { background:#e9f3ff !important; box-shadow:inset 0 0 0 2px #4c8ed1; }
-  .editable-cell:focus-visible { outline:3px solid #145da0; outline-offset:-3px; }
+    .shift-cell { display:block; width:100%; min-height:34px; padding:3px; border:0; border-radius:7px; color:inherit; background:transparent; font:inherit; font-weight:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  .shift-cell:hover, .shift-cell:focus-visible { background:#e9f3ff !important; box-shadow:inset 0 0 0 2px #4c8ed1; outline:none; }
   .edit-hint { margin:0 2px 8px; color:#526a84; font-size:12px; }
   dialog.shift-editor { width:min(440px,calc(100vw - 28px)); border:0; border-radius:22px; padding:24px; color:#172b43; box-shadow:0 24px 70px #001c3d55; }
   dialog.shift-editor::backdrop { background:#071d35aa; backdrop-filter:blur(3px); }
@@ -266,7 +265,7 @@ const WRITE_URL = 'https://script.google.com/macros/s/AKfycbwAlQFtxiaMklXT_OfdJj
       const numberCells = numbers.map((day, i) => '<th class="' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '">' + safeText(day || ' ') + '</th>').join('');
       const personRow = person => '<tr class="' + (normalize(person.name).startsWith('GHIDINI') ? 'group-divider' : '') + '"><th scope="row" class="sticky-left">' + safeText(person.name) + '</th>' + person.shifts.map((value, i) => {
         const text = value ? '<span class="shift ' + shiftClass(value) + '">' + safeText(value === '-' ? '–' : value) + '</span>' : '<span class="empty">·</span>';
-        return '<td class="day-cell editable-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '" role="button" tabindex="0" data-person-index="' + schedule.people.indexOf(person) + '" data-day-index="' + i + '" title="Tocca per modificare il turno">' + text + '</td>';
+        return '<td class="day-cell ' + (normalize(weekdays[i]) === 'DOM' ? 'sunday' : '') + '"><button class="shift-cell" type="button" data-person-index="' + schedule.people.indexOf(person) + '" data-day-index="' + i + '" aria-label="' + safeText(person.name) + ', ' + safeText([weekdays[i], numbers[i], months[i]].filter(Boolean).join(' ')) + ', turno ' + safeText(value || 'vuoto') + '" title="Tocca per modificare il turno">' + text + '</button></td>';
       }).join('') + '</tr>';
       let body;
       if (crewFilter === 'all') body = visiblePeople.map(personRow).join('');
@@ -375,8 +374,8 @@ function renderToday() {
         } else say(error.message || 'Non riesco a leggere il foglio. Controlla la connessione e riprova.', 'error');
       } finally { button.disabled = false; button.classList.remove('loading'); }
     }
-    $('tableShell').addEventListener('click', event => { const cell = event.target.closest('td[data-person-index][data-day-index]'); if (cell) openShiftEditor(Number(cell.dataset.personIndex), Number(cell.dataset.dayIndex)); });
-  $('tableShell').addEventListener('keydown', event => { if (event.key !== 'Enter' && event.key !== ' ') return; const cell = event.target.closest('td[data-person-index][data-day-index]'); if (cell) { event.preventDefault(); openShiftEditor(Number(cell.dataset.personIndex), Number(cell.dataset.dayIndex)); } });
+    $('tableShell').addEventListener('click', event => { const cell = event.target.closest('button.shift-cell[data-person-index][data-day-index]'); if (cell) openShiftEditor(Number(cell.dataset.personIndex), Number(cell.dataset.dayIndex)); });
+  $('tableShell').addEventListener('keydown', event => { if (event.key !== 'Enter' && event.key !== ' ') return; const cell = event.target.closest('button.shift-cell[data-person-index][data-day-index]'); if (cell) { event.preventDefault(); openShiftEditor(Number(cell.dataset.personIndex), Number(cell.dataset.dayIndex)); } });
   $('refreshButton').addEventListener('click', refresh);
     $('turnsTab').addEventListener('click', () => setView('turns'));
     $('todayTab').addEventListener('click', () => setView('today'));
