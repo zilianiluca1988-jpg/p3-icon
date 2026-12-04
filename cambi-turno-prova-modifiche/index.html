@@ -279,7 +279,7 @@
       dialog.className = 'shift-editor';
       const dateLabel = [schedule.weekdays[dayIndex], schedule.numbers[dayIndex], schedule.months[dayIndex]].filter(Boolean).join(' ');
       const current = person.shifts[dayIndex] || 'vuoto';
-      const options = ['C1', 'C2', 'C3', 'P1', 'P2', 'P3', '-'];
+      const options = ['C1', 'C2', 'C3', 'P1', 'P2', 'P3', '-', 'CON', 'FEST'];
       dialog.innerHTML = '<form method="dialog"><h2>Scegli il turno</h2><p class="editor-date">' + safeText(person.name) + ' · ' + safeText(dateLabel) + '</p><p class="editor-current">Turno attuale: ' + safeText(current) + '</p><div class="shift-choice-grid">' + options.map(value => '<button type="button" class="shift-choice ' + (value === '-' ? 'off-choice' : '') + '" data-shift-choice="' + safeText(value) + '">' + safeText(value) + '</button>').join('') + '</div><button class="dialog-close" type="submit">Chiudi</button></form>';
       dialog.addEventListener('close', () => dialog.remove(), {once:true});
       dialog.querySelectorAll('[data-shift-choice]').forEach(button => button.addEventListener('click', () => {
